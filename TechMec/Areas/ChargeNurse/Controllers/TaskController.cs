@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,12 @@ namespace TechMec.Area.ChargeNurse.Controllers
     public class TaskController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager; // ADDED FOR AUDIT LOG
 
-        public TaskController(ApplicationDbContext context)
+        public TaskController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         // GET: /ChargeNurse/Task
@@ -30,7 +33,6 @@ namespace TechMec.Area.ChargeNurse.Controllers
         // GET: /ChargeNurse/Task/Create
         public async Task<IActionResult> Create()
         {
-            // Populate the dropdown with existing Handovers
             var handovers = await _context.Handovers
                 .Select(h => new {
                     h.HandoverId,
@@ -47,7 +49,6 @@ namespace TechMec.Area.ChargeNurse.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(TaskItem task)
         {
-            // Remove navigation property validation
             ModelState.Remove("Handover");
             ModelState.Remove("CompletedByUserId");
 
@@ -55,11 +56,28 @@ namespace TechMec.Area.ChargeNurse.Controllers
             {
                 _context.Add(task);
                 await _context.SaveChangesAsync();
+
+                // --- AUDIT LOG START ---
+                var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser != null)
+                {
+                    _context.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = currentUser.Id,
+                        UserName = currentUser.FullName,
+                        Action = $"Created Task: '{task.Description}'",
+                        EntityType = "TaskItem",
+                        EntityId = task.TaskId.ToString(),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                // --- AUDIT LOG END ---
+
                 TempData["Success"] = "Task created successfully.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // If validation fails, reload the dropdown
             var handovers = await _context.Handovers
                 .Select(h => new {
                     h.HandoverId,
@@ -89,7 +107,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
         {
             if (id != task.TaskId) return NotFound();
 
-            ModelState.Remove("Handover");
+            ModelState.Remove("Handover"); // Fix for navigation property validation
 
             if (ModelState.IsValid)
             {
@@ -103,6 +121,24 @@ namespace TechMec.Area.ChargeNurse.Controllers
 
                     _context.Update(task);
                     await _context.SaveChangesAsync();
+
+                    // --- AUDIT LOG START ---
+                    var currentUser = await _userManager.GetUserAsync(User);
+                    if (currentUser != null)
+                    {
+                        _context.AuditLogs.Add(new AuditLog
+                        {
+                            UserId = currentUser.Id,
+                            UserName = currentUser.FullName,
+                            Action = $"Marked Task as Completed: '{task.Description}'",
+                            EntityType = "TaskItem",
+                            EntityId = task.TaskId.ToString(),
+                            Timestamp = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                    // --- AUDIT LOG END ---
+
                     TempData["Success"] = "Task updated successfully.";
                 }
                 catch (DbUpdateConcurrencyException)

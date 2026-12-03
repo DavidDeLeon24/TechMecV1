@@ -7,13 +7,14 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/TechMec.styles.css" asp-append-version="true" />
-    <!-- Include FontAwesome for your icons -->
+    <!-- Include FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 <body>
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
+                <!-- LOGO ROUTING -->
                 @if (User.IsInRole("SystemAdmin"))
                 {
                     <a class="navbar-brand" asp-area="SystemAdmin" asp-controller="Dashboard" asp-action="Index">TechMec</a>
@@ -55,10 +56,13 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" href="/UnitSupervisor/Patient">Patients</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="/UnitSupervisor/Audit">Audit Logs</a>
+                            </li>
                         }
                         else if (User.IsInRole("ChargeNurse"))
                         {
-                            <!-- CHARGE NURSE NAV LINKS (NO "HOME") -->
+                            <!-- CHARGE NURSE NAVIGATION (Patients removed, Notes added) -->
                             <li class="nav-item">
                                 <a class="nav-link text-dark" href="/ChargeNurse/Dashboard">Dashboard</a>
                             </li>
@@ -66,10 +70,10 @@
                                 <a class="nav-link text-dark" href="/ChargeNurse/Handover">Handovers</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Patient">Patients</a>
+                                <a class="nav-link text-dark" href="/ChargeNurse/Task">Tasks</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Task">Tasks</a>
+                                <a class="nav-link text-dark" href="/ChargeNurse/Notes/Create">Notes</a>
                             </li>
                         }
                         else
@@ -93,6 +97,12 @@
                                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                     <button type="submit" class="btn btn-link nav-link text-dark">Logout</button>
                                 </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Login</a>
                             </li>
                         }
                     </ul>

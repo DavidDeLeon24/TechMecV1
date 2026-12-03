@@ -15,6 +15,7 @@ namespace TechMec.Data
         public DbSet<Handover> Handovers { get; set; }
         public DbSet<TaskItem> TaskItems { get; set; }
         public DbSet<Note> Notes { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

@@ -1,4 +1,5 @@
-﻿
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechMec.Data;
@@ -7,137 +8,129 @@ using TechMec.Models;
 namespace TechMec.Area.UnitSupervisor.Controllers
 {
     [Area("UnitSupervisor")]
+    [Authorize(Roles = "UnitSupervisor,SystemAdmin")]
     public class PatientController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager; // ADDED
 
-        public PatientController(ApplicationDbContext context)
+        public PatientController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
-        // Display all patients
         public async Task<IActionResult> Index()
         {
-            var patients = await _context.Patients.ToListAsync();
-            return View(patients);
+            return View(await _context.Patients.ToListAsync());
         }
 
-        // GET: Create Patient
-        [HttpGet]
-        public IActionResult Create()
-        {
-            return View();
-        }
+        public IActionResult Create() => View();
 
-        // POST: Save Patient
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Patient patient)
         {
-            if (!ModelState.IsValid)
-                return View(patient);
+            if (ModelState.IsValid)
+            {
+                _context.Patients.Add(patient);
+                await _context.SaveChangesAsync();
 
-            _context.Patients.Add(patient);
-            await _context.SaveChangesAsync();
+                // --- AUDIT LOG ---
+                var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser != null)
+                {
+                    _context.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = currentUser.Id,
+                        UserName = currentUser.FullName,
+                        Action = $"Admitted Patient: {patient.FirstName} {patient.LastName}",
+                        EntityType = "Patient",
+                        EntityId = patient.PatientId.ToString(),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                // -----------------
 
-            return RedirectToAction("Index");
-        }
-
-        // GET: Patient Details
-        [HttpGet]
-        public async Task<IActionResult> Details(int id)
-        {
-            var patient = await _context.Patients
-                .FirstOrDefaultAsync(p => p.PatientId == id);
-
-            if (patient == null)
-                return NotFound();
-
+                TempData["Success"] = "Patient admitted successfully.";
+                return RedirectToAction(nameof(Index));
+            }
             return View(patient);
         }
 
-        // GET: Edit Patient
-        [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int? id)
         {
+            if (id == null) return NotFound();
             var patient = await _context.Patients.FindAsync(id);
-
-            if (patient == null)
-                return NotFound();
-
+            if (patient == null) return NotFound();
             return View(patient);
         }
 
-        // POST: Save Edited Patient
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Patient patient)
         {
-            if (id != patient.PatientId)
-                return BadRequest();
+            if (id != patient.PatientId) return NotFound();
 
-            if (!ModelState.IsValid)
-                return View(patient);
+            if (ModelState.IsValid)
+            {
+                _context.Update(patient);
+                await _context.SaveChangesAsync();
 
-            var existingPatient =
-                await _context.Patients.FindAsync(id);
+                // --- AUDIT LOG ---
+                var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser != null)
+                {
+                    _context.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = currentUser.Id,
+                        UserName = currentUser.FullName,
+                        Action = $"Updated Patient Record: {patient.FirstName} {patient.LastName} (Status: {patient.Status})",
+                        EntityType = "Patient",
+                        EntityId = patient.PatientId.ToString(),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                // -----------------
 
-            if (existingPatient == null)
-                return NotFound();
-
-            existingPatient.FirstName = patient.FirstName;
-            existingPatient.LastName = patient.LastName;
-            existingPatient.DateOfBirth = patient.DateOfBirth;
-            existingPatient.RoomNumber = patient.RoomNumber;
-            existingPatient.Diagnosis = patient.Diagnosis;
-            existingPatient.Status = patient.Status;
-
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("Index");
-        }
-
-        // GET: Delete Confirmation
-        [HttpGet]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var patient = await _context.Patients.FindAsync(id);
-
-            if (patient == null)
-                return NotFound();
-
+                TempData["Success"] = "Patient updated successfully.";
+                return RedirectToAction(nameof(Index));
+            }
             return View(patient);
         }
 
-        // POST: Delete Patient
-        [HttpPost]
-        [ActionName("Delete")]
+        [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var patient = await _context.Patients.FindAsync(id);
-
-            if (patient == null)
-                return NotFound();
-
-            bool hasHandovers = await _context.Handovers
-                .AnyAsync(h => h.PatientId == id);
-
-            if (hasHandovers)
+            if (patient != null)
             {
-                ModelState.AddModelError(
-                    "",
-                    "This patient has handovers and cannot be deleted."
-                );
+                _context.Patients.Remove(patient);
+                await _context.SaveChangesAsync();
 
-                return View("Delete", patient);
+                // --- AUDIT LOG ---
+                var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser != null)
+                {
+                    _context.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = currentUser.Id,
+                        UserName = currentUser.FullName,
+                        Action = $"Deleted Patient: {patient.FirstName} {patient.LastName}",
+                        EntityType = "Patient",
+                        EntityId = id.ToString(),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                // -----------------
+
+                TempData["Success"] = "Patient deleted successfully.";
             }
-
-            _context.Patients.Remove(patient);
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
         }
     }
 }

@@ -39,6 +39,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 
+// Register Email Service
+builder.Services.AddScoped<TechMec.Services.IEmailService, TechMec.Services.EmailService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

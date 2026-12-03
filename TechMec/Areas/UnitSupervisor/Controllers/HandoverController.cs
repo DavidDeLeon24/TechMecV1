@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -13,13 +14,14 @@ namespace TechMec.Area.UnitSupervisor.Controllers
     public class HandoverController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager; // ADDED
 
-        public HandoverController(ApplicationDbContext context)
+        public HandoverController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
-        // Form fields for creating a handover
         public class CreateHandoverInput
         {
             [Range(1, int.MaxValue, ErrorMessage = "Please select a patient.")]
@@ -42,17 +44,12 @@ namespace TechMec.Area.UnitSupervisor.Controllers
         {
             var patients = await _context.Patients
                 .OrderBy(p => p.FirstName)
-                .Select(p => new
-                {
-                    p.PatientId,
-                    Name = p.FirstName + " " + p.LastName
-                })
+                .Select(p => new { p.PatientId, Name = p.FirstName + " " + p.LastName })
                 .ToListAsync();
 
             ViewBag.Patients = new SelectList(patients, "PatientId", "Name");
         }
 
-        // GET: /UnitSupervisor/Handover
         public async Task<IActionResult> Index()
         {
             var handovers = await _context.Handovers
@@ -65,7 +62,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(handovers);
         }
 
-        // GET: /UnitSupervisor/Handover/Create
         [HttpGet]
         public async Task<IActionResult> Create()
         {
@@ -73,7 +69,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(new CreateHandoverInput());
         }
 
-        // POST: /UnitSupervisor/Handover/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateHandoverInput input)
@@ -81,10 +76,7 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             if (ModelState.IsValid)
             {
                 bool patientExists = await _context.Patients.AnyAsync(p => p.PatientId == input.PatientId);
-                if (!patientExists)
-                {
-                    ModelState.AddModelError("PatientId", "Please select a valid patient.");
-                }
+                if (!patientExists) ModelState.AddModelError("PatientId", "Please select a valid patient.");
 
                 string fromName = input.FromNurseName.Trim();
                 string toName = input.ToNurseName.Trim();
@@ -92,15 +84,8 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                 var fromMatches = await _context.Users.Where(u => u.FullName == fromName).Take(2).ToListAsync();
                 var toMatches = await _context.Users.Where(u => u.FullName == toName).Take(2).ToListAsync();
 
-                if (fromMatches.Count != 1)
-                {
-                    ModelState.AddModelError("FromNurseName", fromMatches.Count == 0 ? "From Nurse was not found." : "Multiple users have this name.");
-                }
-
-                if (toMatches.Count != 1)
-                {
-                    ModelState.AddModelError("ToNurseName", toMatches.Count == 0 ? "To Nurse was not found." : "Multiple users have this name.");
-                }
+                if (fromMatches.Count != 1) ModelState.AddModelError("FromNurseName", fromMatches.Count == 0 ? "From Nurse was not found." : "Multiple users have this name.");
+                if (toMatches.Count != 1) ModelState.AddModelError("ToNurseName", toMatches.Count == 0 ? "To Nurse was not found." : "Multiple users have this name.");
 
                 if (ModelState.IsValid)
                 {
@@ -117,6 +102,24 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                     {
                         _context.Handovers.Add(handover);
                         await _context.SaveChangesAsync();
+
+                        // --- AUDIT LOG ---
+                        var currentUser = await _userManager.GetUserAsync(User);
+                        if (currentUser != null)
+                        {
+                            _context.AuditLogs.Add(new AuditLog
+                            {
+                                UserId = currentUser.Id,
+                                UserName = currentUser.FullName,
+                                Action = "Created Handover",
+                                EntityType = "Handover",
+                                EntityId = handover.HandoverId.ToString(),
+                                Timestamp = DateTime.UtcNow
+                            });
+                            await _context.SaveChangesAsync();
+                        }
+                        // -----------------
+
                         TempData["Success"] = "Handover created successfully!";
                         return RedirectToAction(nameof(Index));
                     }
@@ -131,34 +134,14 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(input);
         }
 
-        // GET: /UnitSupervisor/Handover/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var handover = await _context.Handovers
-                .Include(h => h.Patient)
-                .Include(h => h.FromUser)
-                .Include(h => h.ToUser)
-                .FirstOrDefaultAsync(m => m.HandoverId == id);
-
-            if (handover == null) return NotFound();
-
-            return View(handover);
-        }
-
-        // GET: /UnitSupervisor/Handover/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
-
             var handover = await _context.Handovers.FindAsync(id);
             if (handover == null) return NotFound();
-
             return View(handover);
         }
 
-        // POST: /UnitSupervisor/Handover/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Handover handover)
@@ -171,6 +154,24 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                 {
                     _context.Update(handover);
                     await _context.SaveChangesAsync();
+
+                    // --- AUDIT LOG ---
+                    var currentUser = await _userManager.GetUserAsync(User);
+                    if (currentUser != null)
+                    {
+                        _context.AuditLogs.Add(new AuditLog
+                        {
+                            UserId = currentUser.Id,
+                            UserName = currentUser.FullName,
+                            Action = "Updated Handover",
+                            EntityType = "Handover",
+                            EntityId = handover.HandoverId.ToString(),
+                            Timestamp = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                    // -----------------
+
                     TempData["Success"] = "Handover updated successfully!";
                 }
                 catch (DbUpdateConcurrencyException)
@@ -183,23 +184,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(handover);
         }
 
-        // GET: /UnitSupervisor/Handover/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var handover = await _context.Handovers
-                .Include(h => h.Patient)
-                .Include(h => h.FromUser)
-                .Include(h => h.ToUser)
-                .FirstOrDefaultAsync(m => m.HandoverId == id);
-
-            if (handover == null) return NotFound();
-
-            return View(handover);
-        }
-
-        // POST: /UnitSupervisor/Handover/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -209,6 +193,24 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             {
                 _context.Handovers.Remove(handover);
                 await _context.SaveChangesAsync();
+
+                // --- AUDIT LOG ---
+                var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser != null)
+                {
+                    _context.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = currentUser.Id,
+                        UserName = currentUser.FullName,
+                        Action = "Deleted Handover",
+                        EntityType = "Handover",
+                        EntityId = id.ToString(),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+                // -----------------
+
                 TempData["Success"] = "Handover deleted successfully!";
             }
             return RedirectToAction(nameof(Index));
