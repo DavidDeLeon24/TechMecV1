@@ -1,0 +1,42 @@
+﻿@model IEnumerable<TechMec.Models.Note>
+
+@{
+    ViewData["Title"] = "Patient Notes";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>All Patient Notes</h1>
+    <a href="/ChargeNurse/Notes/Create" class="btn btn-primary">+ Add New Note</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<table class="table table-bordered table-striped">
+    <thead class="table-light">
+        <tr>
+            <th>Date & Time</th>
+            <th>Patient</th>
+            <th>Note Content</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="3" class="text-center text-muted py-4">No notes have been added yet.</td>
+            </tr>
+        }
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.CreatedAt.ToLocalTime().ToString("g")</td>
+                <td>@(item.Patient != null ? item.Patient.FirstName + " " + item.Patient.LastName : "N/A")</td>
+                <td>@item.Content</td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using TechMec.Data;
 using TechMec.Models;
 
@@ -11,7 +13,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
     public class NotesController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager; // ADDED
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public NotesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
@@ -19,12 +21,32 @@ namespace TechMec.Area.ChargeNurse.Controllers
             _userManager = userManager;
         }
 
-        [HttpGet]
-        public IActionResult Create()
+        // GET: /ChargeNurse/Notes
+        public async Task<IActionResult> Index()
         {
+            var notes = await _context.Notes
+                .Include(n => n.Patient)
+                .OrderByDescending(n => n.CreatedAt)
+                .ToListAsync();
+            return View(notes);
+        }
+
+        // GET: /ChargeNurse/Notes/Create
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            var patients = await _context.Patients
+                .Select(p => new {
+                    p.PatientId,
+                    Display = p.FirstName + " " + p.LastName + " (Room " + p.RoomNumber + ")"
+                })
+                .ToListAsync();
+
+            ViewBag.Patients = new SelectList(patients, "PatientId", "Display");
             return View();
         }
 
+        // POST: /ChargeNurse/Notes/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Note note)
@@ -55,8 +77,17 @@ namespace TechMec.Area.ChargeNurse.Controllers
                 // -----------------
 
                 TempData["Success"] = "Note saved successfully.";
-                return RedirectToAction("Index", "Dashboard");
+                return RedirectToAction(nameof(Index)); // Redirect to the new list page
             }
+
+            var patients = await _context.Patients
+                .Select(p => new {
+                    p.PatientId,
+                    Display = p.FirstName + " " + p.LastName + " (Room " + p.RoomNumber + ")"
+                })
+                .ToListAsync();
+            ViewBag.Patients = new SelectList(patients, "PatientId", "Display", note.PatientId);
+
             return View(note);
         }
     }
