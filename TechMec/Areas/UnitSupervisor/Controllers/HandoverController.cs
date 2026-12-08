@@ -62,7 +62,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(handovers);
         }
 
-        // ADDED THIS METHOD
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
@@ -119,7 +118,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                         _context.Handovers.Add(handover);
                         await _context.SaveChangesAsync();
 
-                        // --- AUDIT LOG ---
                         var currentUser = await _userManager.GetUserAsync(User);
                         if (currentUser != null)
                         {
@@ -134,7 +132,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                             });
                             await _context.SaveChangesAsync();
                         }
-                        // -----------------
 
                         TempData["Success"] = "Handover created successfully!";
                         return RedirectToAction(nameof(Index));
@@ -171,7 +168,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                     _context.Update(handover);
                     await _context.SaveChangesAsync();
 
-                    // --- AUDIT LOG ---
                     var currentUser = await _userManager.GetUserAsync(User);
                     if (currentUser != null)
                     {
@@ -186,7 +182,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                         });
                         await _context.SaveChangesAsync();
                     }
-                    // -----------------
 
                     TempData["Success"] = "Handover updated successfully!";
                 }
@@ -200,6 +195,23 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(handover);
         }
 
+        // GET: /UnitSupervisor/Handover/Delete/5
+        // This method loads the confirmation page
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var handover = await _context.Handovers
+                .Include(h => h.Patient)
+                .FirstOrDefaultAsync(m => m.HandoverId == id);
+
+            if (handover == null) return NotFound();
+
+            return View(handover);
+        }
+
+        // POST: /UnitSupervisor/Handover/Delete/5
+        // This method actually deletes the record
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -210,7 +222,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                 _context.Handovers.Remove(handover);
                 await _context.SaveChangesAsync();
 
-                // --- AUDIT LOG ---
                 var currentUser = await _userManager.GetUserAsync(User);
                 if (currentUser != null)
                 {
@@ -225,7 +236,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                     });
                     await _context.SaveChangesAsync();
                 }
-                // -----------------
 
                 TempData["Success"] = "Handover deleted successfully!";
             }
