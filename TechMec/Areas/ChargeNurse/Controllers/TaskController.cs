@@ -13,7 +13,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
     public class TaskController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager; // ADDED FOR AUDIT LOG
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public TaskController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
@@ -24,19 +24,48 @@ namespace TechMec.Area.ChargeNurse.Controllers
         // GET: /ChargeNurse/Task
         public async Task<IActionResult> Index()
         {
-            var tasks = await _context.TaskItems
+            var userId = _userManager.GetUserId(User);
+
+            // SECURITY: Start with a base query including Handover and Patient
+            var query = _context.TaskItems
                 .Include(t => t.Handover)
+                .ThenInclude(h => h.Patient)
+                .AsQueryable();
+
+            // SECURITY CHECK: If a Charge Nurse, only show tasks for handovers they are part of
+            if (User.IsInRole("ChargeNurse") || User.IsInRole("FloorNurse"))
+            {
+                query = query.Where(t => t.Handover.FromUserId == userId || t.Handover.ToUserId == userId);
+            }
+
+            // Show pending tasks first, then completed tasks
+            var tasks = await query
+                .OrderBy(t => t.IsCompleted)
+                .ThenByDescending(t => t.Handover.HandoverTime)
                 .ToListAsync();
+
             return View(tasks);
         }
 
         // GET: /ChargeNurse/Task/Create
         public async Task<IActionResult> Create()
         {
-            var handovers = await _context.Handovers
+            var userId = _userManager.GetUserId(User);
+
+            // SECURITY: Only allow creating tasks for handovers you are involved in
+            var query = _context.Handovers
+                .Include(h => h.Patient)
+                .AsQueryable();
+
+            if (User.IsInRole("ChargeNurse") || User.IsInRole("FloorNurse"))
+            {
+                query = query.Where(h => h.FromUserId == userId || h.ToUserId == userId);
+            }
+
+            var handovers = await query
                 .Select(h => new {
                     h.HandoverId,
-                    Display = "Handover ID: " + h.HandoverId + " - Patient: " + h.Patient.FirstName
+                    Display = "Handover #" + h.HandoverId + " - Patient: " + h.Patient.FirstName + " " + h.Patient.LastName
                 })
                 .ToListAsync();
 
@@ -52,12 +81,24 @@ namespace TechMec.Area.ChargeNurse.Controllers
             ModelState.Remove("Handover");
             ModelState.Remove("CompletedByUserId");
 
+            var userId = _userManager.GetUserId(User);
+
+            // SECURITY CHECK: Ensure they aren't tampering with the form to attach a task to someone else's handover
+            var isAuthorized = await _context.Handovers.AnyAsync(h =>
+                h.HandoverId == task.HandoverId &&
+                (h.FromUserId == userId || h.ToUserId == userId));
+
+            if (!isAuthorized && !User.IsInRole("SystemAdmin"))
+            {
+                return Forbid(); // Returns 403 Access Denied
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(task);
                 await _context.SaveChangesAsync();
 
-                // --- AUDIT LOG START ---
+                // --- AUDIT LOG ---
                 var currentUser = await _userManager.GetUserAsync(User);
                 if (currentUser != null)
                 {
@@ -78,12 +119,16 @@ namespace TechMec.Area.ChargeNurse.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // Reload dropdown if validation fails
             var handovers = await _context.Handovers
+                .Include(h => h.Patient)
+                .Where(h => h.FromUserId == userId || h.ToUserId == userId)
                 .Select(h => new {
                     h.HandoverId,
-                    Display = "Handover ID: " + h.HandoverId + " - Patient: " + h.Patient.FirstName
+                    Display = "Handover #" + h.HandoverId + " - Patient: " + h.Patient.FirstName + " " + h.Patient.LastName
                 })
                 .ToListAsync();
+
             ViewBag.HandoverId = new SelectList(handovers, "HandoverId", "Display", task.HandoverId);
 
             return View(task);
@@ -94,8 +139,19 @@ namespace TechMec.Area.ChargeNurse.Controllers
         {
             if (id == null) return NotFound();
 
-            var task = await _context.TaskItems.FindAsync(id);
+            var task = await _context.TaskItems
+                .Include(t => t.Handover)
+                .FirstOrDefaultAsync(t => t.TaskId == id);
+
             if (task == null) return NotFound();
+
+            // SECURITY: Block users from editing tasks on other people's handovers
+            var userId = _userManager.GetUserId(User);
+            if ((User.IsInRole("ChargeNurse") || User.IsInRole("FloorNurse"))
+                && task.Handover.FromUserId != userId && task.Handover.ToUserId != userId)
+            {
+                return Forbid();
+            }
 
             return View(task);
         }
@@ -107,7 +163,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
         {
             if (id != task.TaskId) return NotFound();
 
-            ModelState.Remove("Handover"); // Fix for navigation property validation
+            ModelState.Remove("Handover");
 
             if (ModelState.IsValid)
             {
@@ -122,7 +178,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
                     _context.Update(task);
                     await _context.SaveChangesAsync();
 
-                    // --- AUDIT LOG START ---
+                    // --- AUDIT LOG ---
                     var currentUser = await _userManager.GetUserAsync(User);
                     if (currentUser != null)
                     {
@@ -130,7 +186,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
                         {
                             UserId = currentUser.Id,
                             UserName = currentUser.FullName,
-                            Action = $"Marked Task as Completed: '{task.Description}'",
+                            Action = task.IsCompleted ? $"Marked Task as Completed: '{task.Description}'" : $"Updated Task: '{task.Description}'",
                             EntityType = "TaskItem",
                             EntityId = task.TaskId.ToString(),
                             Timestamp = DateTime.UtcNow
