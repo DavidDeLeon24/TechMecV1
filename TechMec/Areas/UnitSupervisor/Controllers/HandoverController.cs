@@ -14,7 +14,7 @@ namespace TechMec.Area.UnitSupervisor.Controllers
     public class HandoverController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager; // ADDED
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public HandoverController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
@@ -60,6 +60,22 @@ namespace TechMec.Area.UnitSupervisor.Controllers
                 .ToListAsync();
 
             return View(handovers);
+        }
+
+        // ADDED THIS METHOD
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var handover = await _context.Handovers
+                .Include(h => h.Patient)
+                .Include(h => h.FromUser)
+                .Include(h => h.ToUser)
+                .FirstOrDefaultAsync(m => m.HandoverId == id);
+
+            if (handover == null) return NotFound();
+
+            return View(handover);
         }
 
         [HttpGet]

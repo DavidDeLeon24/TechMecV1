@@ -25,6 +25,17 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(await _context.Patients.ToListAsync());
         }
 
+        // GET: /UnitSupervisor/Patient/Details/5
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var patient = await _context.Patients.FindAsync(id);
+            if (patient == null) return NotFound();
+
+            return View(patient);
+        }
+
         public IActionResult Create() => View();
 
         [HttpPost]
@@ -101,8 +112,7 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(patient);
         }
 
-        // GET: /UnitSupervisor/Patient/Delete/
-        [HttpGet]
+        // GET: /UnitSupervisor/Patient/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -113,7 +123,6 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(patient);
         }
 
-        // POST: /UnitSupervisor/Patient/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
