@@ -23,8 +23,6 @@ namespace TechMec.Controllers
             _emailService = emailService;
         }
 
-        // ... (Your existing Login and Logout methods stay exactly the same) ...
-
         [HttpGet]
         public IActionResult Login() => View();
 
@@ -33,6 +31,7 @@ namespace TechMec.Controllers
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid) return View(model);
+
             var user = await _userManager.FindByNameAsync(model.Email);
             if (user == null)
             {
@@ -44,17 +43,26 @@ namespace TechMec.Controllers
                 ModelState.AddModelError("", "This account has been deactivated. Contact Admin.");
                 return View(model);
             }
+
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+
             if (result.Succeeded)
             {
+                // ADDED: Store the FullName in the login cookie so the UI can display it
+                await _userManager.AddClaimAsync(user, new System.Security.Claims.Claim("FullName", user.FullName));
+                await _signInManager.RefreshSignInAsync(user);
+
                 if (await _userManager.IsInRoleAsync(user, "SystemAdmin"))
                     return RedirectToAction("Index", "Dashboard", new { area = "SystemAdmin" });
+
                 return RedirectToAction("Dashboard", "Home");
             }
+
             if (result.IsLockedOut)
                 ModelState.AddModelError("", "Account locked. Try again in 15 minutes.");
             else
                 ModelState.AddModelError("", "Invalid Employee ID or password");
+
             return View(model);
         }
 
@@ -114,8 +122,6 @@ namespace TechMec.Controllers
             }
             return View(model);
         }
-
-        // ... (Keep your existing ForgotPasswordConfirmation, ResetPassword, and ResetPasswordConfirmation methods exactly as they are) ...
 
         [HttpGet]
         [AllowAnonymous]

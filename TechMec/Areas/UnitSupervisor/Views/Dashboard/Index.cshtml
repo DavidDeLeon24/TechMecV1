@@ -1,52 +1,40 @@
 ﻿@{
     ViewData["Title"] = "Unit Supervisor";
     Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var userName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
 }
 
-<div class="container mt-4">
-    <h1>Welcome Unit Supervisor</h1>
-    <p>Select an option below:</p>
+<div class="tm-page-header">
+    <div>
+        <h1>Welcome, @userName</h1>
+        <p class="tm-subtitle">Manage handovers, unit patients, and system activity.</p>
+    </div>
+</div>
 
-    <div class="row">
-
-        <!-- HANDOVER -->
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <h3>Handover</h3>
-                    <p>View and manage patient handovers.</p>
-                    <a href="/UnitSupervisor/Handover" class="btn btn-primary">
-                        View Handovers
-                    </a>
-                </div>
-            </div>
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-blue"><i class="fa-solid fa-right-left"></i></div>
+            <h3>Handovers</h3>
+            <p>View and manage patient handovers.</p>
+            <a href="/UnitSupervisor/Handover" class="btn btn-primary">View Handovers</a>
         </div>
-
-        <!-- UNIT DETAILS -->
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <h3>Unit Details</h3>
-                    <p>View patient and unit information.</p>
-                    <a href="/UnitSupervisor/Patient" class="btn btn-primary">
-                        View Unit Details
-                    </a>
-                </div>
-            </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-green"><i class="fa-solid fa-bed-pulse"></i></div>
+            <h3>Unit Details</h3>
+            <p>View patient and unit information.</p>
+            <a href="/UnitSupervisor/Patient" class="btn btn-primary">View Unit Details</a>
         </div>
-
-        <!-- AUDIT LOGS (NEW) -->
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <h3>Audit Logs</h3>
-                    <p>Review system activity, handovers, and task updates.</p>
-                    <a href="/UnitSupervisor/Audit" class="btn btn-primary">
-                        View Audit Logs
-                    </a>
-                </div>
-            </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-purple"><i class="fa-solid fa-clipboard-list"></i></div>
+            <h3>Audit Logs</h3>
+            <p>Review system activity, handovers, and task updates.</p>
+            <a href="/UnitSupervisor/Audit" class="btn btn-primary">View Audit Logs</a>
         </div>
-
     </div>
 </div>

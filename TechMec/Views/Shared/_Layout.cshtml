@@ -5,104 +5,106 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - TechMec</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/TechMec.styles.css" asp-append-version="true" />
-    <!-- Include FontAwesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <!-- LOGO ROUTING -->
+        <nav class="navbar navbar-expand-lg tm-navbar">
+            <div class="container">
+
+                @* Logo routing *@
                 @if (User.IsInRole("SystemAdmin"))
                 {
-                    <a class="navbar-brand" asp-area="SystemAdmin" asp-controller="Dashboard" asp-action="Index">TechMec</a>
+                    <a class="navbar-brand" asp-area="SystemAdmin" asp-controller="Dashboard" asp-action="Index">
+                        <i class="fa-solid fa-heart-pulse me-2"></i>TechMec
+                    </a>
                 }
                 else if (User.IsInRole("UnitSupervisor"))
                 {
-                    <a class="navbar-brand" asp-area="UnitSupervisor" asp-controller="Dashboard" asp-action="Index">TechMec</a>
+                    <a class="navbar-brand" asp-area="UnitSupervisor" asp-controller="Dashboard" asp-action="Index">
+                        <i class="fa-solid fa-heart-pulse me-2"></i>TechMec
+                    </a>
                 }
                 else if (User.IsInRole("ChargeNurse"))
                 {
-                    <a class="navbar-brand" asp-area="ChargeNurse" asp-controller="Dashboard" asp-action="Index">TechMec</a>
+                    <a class="navbar-brand" asp-area="ChargeNurse" asp-controller="Dashboard" asp-action="Index">
+                        <i class="fa-solid fa-heart-pulse me-2"></i>TechMec
+                    </a>
                 }
                 else
                 {
-                    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">TechMec</a>
+                    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <i class="fa-solid fa-heart-pulse me-2"></i>TechMec
+                    </a>
                 }
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#tmNav" aria-controls="tmNav"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                <div class="collapse navbar-collapse" id="tmNav">
                     <ul class="navbar-nav flex-grow-1">
 
                         @if (User.IsInRole("SystemAdmin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="SystemAdmin" asp-controller="User" asp-action="Index">Manage Users</a>
+                                <a class="nav-link" asp-area="SystemAdmin" asp-controller="User" asp-action="Index">
+                                    <i class="fa-solid fa-users me-1"></i> Manage Users
+                                </a>
                             </li>
                         }
                         else if (User.IsInRole("UnitSupervisor"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/UnitSupervisor/Dashboard">Unit Supervisor</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/UnitSupervisor/Handover">Handovers</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/UnitSupervisor/Patient">Patients</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/UnitSupervisor/Audit">Audit Logs</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link" href="/UnitSupervisor/Dashboard"><i class="fa-solid fa-gauge me-1"></i>Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/UnitSupervisor/Handover"><i class="fa-solid fa-right-left me-1"></i>Handovers</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/UnitSupervisor/Patient"><i class="fa-solid fa-bed-pulse me-1"></i>Patients</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/UnitSupervisor/Audit"><i class="fa-solid fa-clipboard-list me-1"></i>Audit Logs</a></li>
                         }
                         else if (User.IsInRole("ChargeNurse"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Dashboard">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Handover">Handovers</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Task">Tasks</a>
-                            </li>
-                            <!-- UPDATED NOTES LINK -->
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="/ChargeNurse/Notes">Notes</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link" href="/ChargeNurse/Dashboard"><i class="fa-solid fa-gauge me-1"></i>Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/ChargeNurse/Handover"><i class="fa-solid fa-right-left me-1"></i>Handovers</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/ChargeNurse/Task"><i class="fa-solid fa-list-check me-1"></i>Tasks</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/ChargeNurse/Notes"><i class="fa-solid fa-notes-medical me-1"></i>Notes</a></li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                                <span class="nav-link text-light opacity-75">
+                                    <i class="fa-solid fa-hospital-user me-1"></i> Clinical Portal
+                                </span>
                             </li>
                         }
                     </ul>
 
-                    <ul class="navbar-nav">
+                    <ul class="navbar-nav align-items-center">
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
-                            <li class="nav-item">
-                                <span class="nav-link text-dark">Hello, @User.Identity.Name</span>
+                            <li class="nav-item me-3">
+                                <span class="tm-user-chip">
+                                    <i class="fa-solid fa-circle-user me-1"></i>
+                                    @* UPDATED: Shows FullName instead of Username *@
+                                    @(User.FindFirst("FullName")?.Value ?? User.Identity.Name)
+                                </span>
                             </li>
                             <li class="nav-item">
                                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link text-dark">Logout</button>
+                                    <button type="submit" class="tm-logout-btn">
+                                        <i class="fa-solid fa-right-from-bracket me-1"></i>Logout
+                                    </button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Login</a>
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                    <i class="fa-solid fa-right-to-bracket me-1"></i>Login
+                                </a>
                             </li>
                         }
                     </ul>
@@ -110,17 +112,20 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - TechMec
+    <!-- Main content area -->
+    <main role="main" class="container pb-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="tm-footer mt-auto">
+        <div class="container d-flex justify-content-between flex-wrap gap-2">
+            <span>&copy; 2026 TechMec — Clinical Handover System</span>
+            <span class="text-muted"><i class="fa-solid fa-shield-heart me-1"></i>Secure Clinical Portal</span>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

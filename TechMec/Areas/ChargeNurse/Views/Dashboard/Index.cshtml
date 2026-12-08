@@ -1,51 +1,41 @@
 ﻿@{
-    ViewData["Title"] = "Charge Nurse";
+    ViewData["Title"] = "Nurse Dashboard";
     Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Grabs FullName from the cookie, falls back to Username
+    var nurseName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
 }
 
-<h1>Welcome Charge Nurse</h1>
+<div class="tm-page-header">
+    <div>
+        <h1>Welcome, @nurseName</h1>
+        <p class="tm-subtitle">Manage handovers, tasks, and patient notes for your shift.</p>
+    </div>
+</div>
 
-<p>Select an option below:</p>
-
-<div class="row">
-
+<div class="row g-4">
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h3>Handovers</h3>
-                <p>View patient handovers.</p>
-                <!-- FIXED BUTTON -->
-                <a href="/ChargeNurse/Handover" class="btn btn-primary">
-                    View Handovers
-                </a>
-            </div>
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-blue"><i class="fa-solid fa-right-left"></i></div>
+            <h3>Handovers</h3>
+            <p>View patient handovers and clinical instructions.</p>
+            <a href="/ChargeNurse/Handover" class="btn btn-primary">View Handovers</a>
         </div>
     </div>
-
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h3>Tasks</h3>
-                <p>View and update patient tasks.</p>
-                <!-- FIXED BUTTON -->
-                <a href="/ChargeNurse/Task" class="btn btn-primary">
-                    View Tasks
-                </a>
-            </div>
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-green"><i class="fa-solid fa-list-check"></i></div>
+            <h3>Tasks</h3>
+            <p>View and update patient care tasks.</p>
+            <a href="/ChargeNurse/Task" class="btn btn-primary">View Tasks</a>
         </div>
     </div>
-
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h3>Notes</h3>
-                <p>Add notes for the current shift.</p>
-                <!-- FIXED BUTTON -->
-                <a href="/ChargeNurse/Notes/Create" class="btn btn-primary">
-                    Add Note
-                </a>
-            </div>
+        <div class="tm-tile p-4">
+            <div class="tm-tile-icon tm-icon-amber"><i class="fa-solid fa-notes-medical"></i></div>
+            <h3>Notes</h3>
+            <p>Add clinical notes for the current shift.</p>
+            <a href="/ChargeNurse/Notes/Create" class="btn btn-primary">Add Note</a>
         </div>
     </div>
-
 </div>
