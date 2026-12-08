@@ -1,7 +1,7 @@
 ﻿@model TechMec.Models.ApplicationUser
 
 @{
-    ViewData["Title"] = "Deactivate User";
+    ViewData["Title"] = "Manage Account Status";
 }
 
 <div class="container mt-4">
@@ -9,24 +9,43 @@
         <div class="col-md-6 offset-md-3">
             <div class="card shadow-sm border-danger">
                 <div class="card-header bg-danger text-white">
-                    <h4>Deactivate Account</h4>
+                    <h4>Manage Account</h4>
                 </div>
                 <div class="card-body text-center">
-                    <h5>Are you sure you want to deactivate this account?</h5>
-                    <p class="text-muted">They will no longer be able to log in, but their handover records will be saved.</p>
+                    <h5>What would you like to do with this account?</h5>
 
-                    <div class="bg-light p-3 rounded mb-3 text-start">
+                    <div class="bg-light p-3 rounded mb-4 mt-3 text-start">
                         <strong>Name:</strong> @Model.FullName <br />
                         <strong>ID:</strong> @Model.UserName
                     </div>
 
-                    <form asp-action="Delete" method="post">
-                        <input type="hidden" asp-for="Id" />
-                        <button type="submit" class="btn btn-danger">Deactivate</button>
-                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
-                    </form>
+                    <div class="d-flex flex-column gap-3">
+                        <!-- OPTION 1: Deactivate (Soft Delete) -->
+                        <div class="p-3 border rounded bg-white">
+                            <h6 class="fw-bold text-warning">Deactivate Account</h6>
+                            <p class="text-muted small mb-2">They cannot log in, but their handovers and audit logs are kept.</p>
+                            <form asp-action="Delete" method="post">
+                                <input type="hidden" asp-for="Id" />
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-warning w-100">Deactivate</button>
+                            </form>
+                        </div>
+
+                        <!-- OPTION 2: Permanently Delete (Hard Delete) -->
+                        <div class="p-3 border rounded bg-white">
+                            <h6 class="fw-bold text-danger">Permanently Delete</h6>
+                            <p class="text-muted small mb-2">This will permanently remove the user from the database (unless they have existing records).</p>
+                            <form asp-action="HardDelete" method="post" onsubmit="return confirm('Are you absolutely sure? This cannot be undone.');">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger w-100">Delete Permanently</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <a asp-action="Index" class="btn btn-secondary mt-4">Cancel</a>
                 </div>
             </div>
         </div>
     </div>
-</div>  
+</div>

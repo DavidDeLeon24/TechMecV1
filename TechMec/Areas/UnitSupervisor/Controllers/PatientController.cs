@@ -12,7 +12,7 @@ namespace TechMec.Area.UnitSupervisor.Controllers
     public class PatientController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager; // ADDED
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public PatientController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
@@ -101,6 +101,19 @@ namespace TechMec.Area.UnitSupervisor.Controllers
             return View(patient);
         }
 
+        // GET: /UnitSupervisor/Patient/Delete/
+        [HttpGet]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var patient = await _context.Patients.FindAsync(id);
+            if (patient == null) return NotFound();
+
+            return View(patient);
+        }
+
+        // POST: /UnitSupervisor/Patient/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

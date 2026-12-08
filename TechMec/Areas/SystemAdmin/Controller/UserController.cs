@@ -174,7 +174,7 @@ namespace TechMec.Area.SystemAdmin.Controllers
             return View(user);
         }
 
-        // POST: /SystemAdmin/User/Delete/5
+        // POST: /SystemAdmin/User/Delete/5 (SOFT DELETE)
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
@@ -184,7 +184,7 @@ namespace TechMec.Area.SystemAdmin.Controllers
 
             if (user.Id == _userManager.GetUserId(User))
             {
-                TempData["Error"] = "You cannot delete your own account.";
+                TempData["Error"] = "You cannot deactivate your own account.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -192,6 +192,50 @@ namespace TechMec.Area.SystemAdmin.Controllers
             await _userManager.UpdateAsync(user);
 
             TempData["Success"] = $"User {user.FullName} has been deactivated.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: /SystemAdmin/User/HardDelete/5 (HARD DELETE)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HardDelete(string id)
+        {
+            if (id == null) return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            // Prevent admin from deleting themselves
+            if (user.Id == _userManager.GetUserId(User))
+            {
+                TempData["Error"] = "You cannot delete your own account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                // Attempt to permanently remove the user from the database
+                var result = await _userManager.DeleteAsync(user);
+
+                if (result.Succeeded)
+                {
+                    TempData["Success"] = $"User {user.FullName} has been permanently deleted.";
+                }
+                else
+                {
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError("", error.Description);
+                    }
+                    TempData["Error"] = "Could not delete user. They may have existing handover records.";
+                }
+            }
+            catch (DbUpdateException)
+            {
+                // Catch database constraint errors (e.g., if they have existing Handovers)
+                TempData["Error"] = "Database Error: Cannot delete this user because they are linked to existing Handovers or Audit Logs. You must Deactivate them instead.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
