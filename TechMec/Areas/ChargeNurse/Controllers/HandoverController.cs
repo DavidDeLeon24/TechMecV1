@@ -8,11 +8,11 @@ using TechMec.Models;
 namespace TechMec.Area.ChargeNurse.Controllers
 {
     [Area("ChargeNurse")]
-    [Authorize(Roles = "ChargeNurse,SystemAdmin")] // Secure the area
+    [Authorize(Roles = "ChargeNurse,SystemAdmin")]
     public class HandoverController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager; // ADDED FOR SECURITY & AUDIT
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public HandoverController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
@@ -23,7 +23,7 @@ namespace TechMec.Area.ChargeNurse.Controllers
         // GET: /ChargeNurse/Handover
         public async Task<IActionResult> Index()
         {
-            var userId = _userManager.GetUserId(User); // Get the logged-in user's ID
+            var userId = _userManager.GetUserId(User);
 
             var query = _context.Handovers
                 .Include(h => h.Patient)
@@ -31,16 +31,12 @@ namespace TechMec.Area.ChargeNurse.Controllers
                 .Include(h => h.ToUser)
                 .AsQueryable();
 
-            // SECURITY CHECK: If the user is a Charge Nurse (or Floor Nurse), filter the list
-            // They should ONLY see handovers where they are the sender or the receiver.
             if (User.IsInRole("ChargeNurse") || User.IsInRole("FloorNurse"))
             {
                 query = query.Where(h => h.FromUserId == userId || h.ToUserId == userId);
             }
-            // Note: If User.IsInRole("UnitSupervisor") or "SystemAdmin", they skip the filter and see all.
 
             var handovers = await query.OrderByDescending(h => h.HandoverTime).ToListAsync();
-
             return View(handovers);
         }
 
@@ -59,25 +55,30 @@ namespace TechMec.Area.ChargeNurse.Controllers
 
             if (handover == null) return NotFound();
 
-            // SECURITY CHECK: If they are a regular nurse, ensure they are part of this handover
+            // SECURITY CHECK
             if ((User.IsInRole("ChargeNurse") || User.IsInRole("FloorNurse"))
                 && handover.FromUserId != userId && handover.ToUserId != userId)
             {
-                return Forbid(); // Returns a 403 Access Denied
+                return Forbid();
             }
 
             // FETCH THE TASKS FOR THIS HANDOVER
             var tasks = await _context.TaskItems
                 .Where(t => t.HandoverId == id)
                 .ToListAsync();
+            ViewBag.Tasks = tasks;
 
-            ViewBag.Tasks = tasks; // Pass them to the view
+            // FETCH PATIENT NOTES FOR CLINICAL CONTEXT
+            var patientNotes = await _context.Notes
+                .Where(n => n.PatientId == handover.PatientId)
+                .OrderByDescending(n => n.CreatedAt)
+                .ToListAsync();
+            ViewBag.PatientNotes = patientNotes;
 
             return View(handover);
         }
 
         // GET: /ChargeNurse/Handover/Create
-        // (Keeping this in case you add the Create feature to Charge Nurse later)
         [HttpGet]
         public async Task<IActionResult> Create()
         {
@@ -101,7 +102,6 @@ namespace TechMec.Area.ChargeNurse.Controllers
 
             if (ModelState.IsValid)
             {
-                // Automatically set the FromUser to the currently logged in nurse
                 var currentUser = await _userManager.GetUserAsync(User);
                 if (currentUser != null)
                 {
@@ -133,7 +133,6 @@ namespace TechMec.Area.ChargeNurse.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // If validation fails, reload patients
             var patients = await _context.Patients
                 .OrderBy(p => p.FirstName)
                 .Select(p => new { p.PatientId, Name = p.FirstName + " " + p.LastName })

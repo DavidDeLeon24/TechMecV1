@@ -30,7 +30,7 @@
         </div>
     </div>
 
-    <!-- NEW SECTION: Associated Tasks -->
+    <!-- SECTION: Associated Tasks -->
     <h4>Associated Tasks</h4>
 
     @{
@@ -73,7 +73,6 @@
                             }
                         </td>
                         <td>
-                            <!-- Quick Complete Button -->
                             @if (!task.IsCompleted)
                             {
                                 <form asp-area="ChargeNurse" asp-controller="Task" asp-action="Edit" asp-route-id="@task.TaskId" method="post" class="d-inline">
@@ -90,6 +89,46 @@
                 }
             </tbody>
         </table>
+    }
+
+    <hr class="my-5" />
+
+    <!-- NEW SECTION: Patient Clinical Notes -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4><i class="fa-solid fa-notes-medical text-warning me-2"></i>Patient Clinical Notes</h4>
+        <a href="/ChargeNurse/Notes/Create" class="btn btn-sm btn-outline-primary">
+            <i class="fa-solid fa-plus me-1"></i> Add Note
+        </a>
+    </div>
+
+    @{
+        var notes = ViewBag.PatientNotes as List<TechMec.Models.Note>;
+    }
+
+    @if (notes == null || !notes.Any())
+    {
+        <div class="alert alert-light border text-muted">
+            No clinical notes have been recorded for this patient yet.
+        </div>
+    }
+    else
+    {
+        <div class="timeline mb-4">
+            @foreach (var note in notes)
+            {
+                <div class="card shadow-sm border-0 mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                            <span class="fw-bold text-primary">
+                                <i class="fa-regular fa-clock me-1"></i>
+                                @note.CreatedAt.ToLocalTime().ToString("MMMM dd, yyyy - h:mm tt")
+                            </span>
+                        </div>
+                        <p class="mb-0 text-dark" style="white-space: pre-wrap;">@note.Content</p>
+                    </div>
+                </div>
+            }
+        </div>
     }
 
     <a href="/ChargeNurse/Handover" class="btn btn-secondary mt-3">Back to Handovers</a>
