@@ -1,5 +1,5 @@
 /* ============================================
-   TechMec — Clinical UI Theme (Sticky Footer)
+   TechMec — Clinical UI Theme
    ============================================ */
 
 :root {
@@ -19,11 +19,11 @@
     --tm-shadow-lg: 0 10px 30px rgba(15, 23, 42, .08);
 }
 
-/* -------- Global & Flexbox Sticky Footer -------- */
 html, body {
     height: 100%;
 }
 
+/* -------- Flexbox Sticky Footer -------- */
 body {
     background: var(--tm-bg);
     color: var(--tm-text);
@@ -32,10 +32,11 @@ body {
     flex-direction: column;
     min-height: 100vh;
     margin: 0;
+    transition: background .3s ease;
 }
 
 main {
-    flex: 1 0 auto; /* Pushes the footer to the very bottom */
+    flex: 1 0 auto;
 }
 
 /* -------- Footer -------- */
@@ -43,17 +44,18 @@ main {
     background: #fff;
     border-top: 1px solid var(--tm-border);
     color: var(--tm-text-muted);
-    padding: 1.5rem 0;
+    padding: 1.25rem 0;
     font-size: .88rem;
     flex-shrink: 0;
     width: 100%;
 }
 
-/* -------- Navbar -------- */
+/* -------- Navbar (Base) -------- */
 .tm-navbar {
     background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
     box-shadow: 0 2px 12px rgba(13, 110, 253, .25);
     padding: .65rem 0;
+    transition: background .3s ease;
 }
 
     .tm-navbar .navbar-brand {
@@ -373,7 +375,7 @@ main {
     margin-bottom: .75rem;
 }
 
-/* -------- Alerts -------- */
+/* -------- Alerts & Empty States -------- */
 .alert {
     border-radius: 12px;
     border: none;
@@ -399,7 +401,6 @@ main {
     color: #055160;
 }
 
-/* -------- Empty states -------- */
 .tm-empty {
     text-align: center;
     padding: 3rem 1rem;
@@ -413,17 +414,108 @@ main {
         display: block;
     }
 
-/* -------- Utility -------- */
-.tm-section-title {
-    font-size: .8rem;
-    text-transform: uppercase;
-    letter-spacing: .6px;
-    color: var(--tm-text-muted);
-    font-weight: 700;
-    margin: 1.5rem 0 .75rem;
-}
-
 hr {
     border-color: var(--tm-border);
     opacity: 1;
 }
+
+/* ============================================
+   ROLE-BASED COLOR SCHEMES (SWAPPED)
+   ============================================ */
+
+/* --- SYSTEM ADMIN: White Graphite --- */
+body.role-admin {
+    --tm-primary: #334155;
+    --tm-primary-dark: #0f172a;
+    --tm-bg: #f8fafc;
+}
+
+    body.role-admin .tm-navbar {
+        background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .25);
+    }
+
+    body.role-admin .btn-primary {
+        background: #334155;
+        border-color: #334155;
+    }
+
+        body.role-admin .btn-primary:hover {
+            background: #0f172a;
+            border-color: #0f172a;
+        }
+
+/* --- UNIT SUPERVISOR: Jade --- */
+body.role-supervisor {
+    --tm-primary: #0d9488; /* Jade */
+    --tm-primary-dark: #0f766e;
+    --tm-bg: #f0fdfa;
+}
+
+    body.role-supervisor .tm-navbar {
+        background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+        box-shadow: 0 2px 12px rgba(13, 148, 136, .25);
+    }
+
+    body.role-supervisor .btn-primary {
+        background: #0d9488;
+        border-color: #0d9488;
+    }
+
+        body.role-supervisor .btn-primary:hover {
+            background: #0f766e;
+            border-color: #0f766e;
+        }
+
+/* --- CHARGE NURSE: Cobalt Blue --- */
+body.role-chargenurse {
+    --tm-primary: #1e3a8a; /* Cobalt */
+    --tm-primary-dark: #172554;
+    --tm-bg: #eff6ff;
+}
+
+    body.role-chargenurse .tm-navbar {
+        background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%);
+        box-shadow: 0 2px 12px rgba(30, 58, 138, .25);
+    }
+
+    body.role-chargenurse .btn-primary {
+        background: #1e3a8a;
+        border-color: #1e3a8a;
+    }
+
+        body.role-chargenurse .btn-primary:hover {
+            background: #172554;
+            border-color: #172554;
+        }
+
+    body.role-chargenurse .tm-tile:hover {
+        box-shadow: 0 10px 30px rgba(30, 58, 138, .15);
+    }
+
+/* ============================================
+   ROLE BADGE COLORS (SWAPPED)
+   ============================================ */
+
+/* Fallback for System Admin base */
+body.role-admin .badge.bg-info {
+    background-color: #e2e8f0 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+}
+
+    /* Unit Supervisor: Jade */
+    body.role-admin .badge.bg-info[data-role="UnitSupervisor"],
+    body.role-supervisor .badge.bg-info {
+        background-color: #0d9488 !important;
+        color: #ffffff !important;
+        border: none;
+    }
+
+    /* Charge Nurse: Cobalt Blue */
+    body.role-admin .badge.bg-info[data-role="ChargeNurse"],
+    body.role-chargenurse .badge.bg-info {
+        background-color: #1e3a8a !important;
+        color: #ffffff !important;
+        border: none;
+    }

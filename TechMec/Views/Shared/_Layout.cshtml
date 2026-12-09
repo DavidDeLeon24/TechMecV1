@@ -1,4 +1,12 @@
-﻿<!DOCTYPE html>
+﻿@{
+    // 1. Determine the role class for the body tag
+    var bodyClass = "role-default";
+    if (User.IsInRole("SystemAdmin")) { bodyClass = "role-admin"; }
+    else if (User.IsInRole("UnitSupervisor")) { bodyClass = "role-supervisor"; }
+    else if (User.IsInRole("ChargeNurse")) { bodyClass = "role-chargenurse"; }
+}
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -9,7 +17,8 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/TechMec.styles.css" asp-append-version="true" />
 </head>
-<body>
+<!-- 2. Apply the class to the body -->
+<body class="@bodyClass">
     <header>
         <nav class="navbar navbar-expand-lg tm-navbar">
             <div class="container">
@@ -87,7 +96,6 @@
                             <li class="nav-item me-3">
                                 <span class="tm-user-chip">
                                     <i class="fa-solid fa-circle-user me-1"></i>
-                                    @* UPDATED: Shows FullName instead of Username *@
                                     @(User.FindFirst("FullName")?.Value ?? User.Identity.Name)
                                 </span>
                             </li>
@@ -113,12 +121,10 @@
         </nav>
     </header>
 
-    <!-- Main content area -->
     <main role="main" class="container pb-4 flex-grow-1">
         @RenderBody()
     </main>
 
-    <!-- Footer -->
     <footer class="tm-footer mt-auto">
         <div class="container d-flex justify-content-between flex-wrap gap-2">
             <span>&copy; 2026 TechMec — Clinical Handover System</span>

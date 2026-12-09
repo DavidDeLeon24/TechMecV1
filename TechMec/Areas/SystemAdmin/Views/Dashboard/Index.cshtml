@@ -50,7 +50,7 @@
                         <td>@item.User.UserName</td>
                         <td class="fw-semibold">@item.User.FullName</td>
                         <td>@(item.User.Department ?? "-")</td>
-                        <td><span class="badge bg-info text-dark">@item.Role</span></td>
+                        <td><span class="badge bg-info text-dark" data-role="@item.Role">@item.Role</span></td>
                         <td>
                             @if (item.User.IsActive)
                             {
