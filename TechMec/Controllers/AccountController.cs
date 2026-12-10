@@ -11,7 +11,7 @@ namespace TechMec.Controllers
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IEmailService _emailService; // ADDED
+        private readonly IEmailService _emailService; // ADDED for email
 
         public AccountController(
             SignInManager<ApplicationUser> signInManager,
@@ -76,7 +76,7 @@ namespace TechMec.Controllers
         }
 
         // ==========================================
-        // FORGOT PASSWORD (REAL EMAIL VERSION)
+        // FORGOT PASSWORD (email)
         // ==========================================
 
         [HttpGet]
