@@ -37,7 +37,7 @@ namespace TechMec.Controllers
             return View(myInbox); //shows the html page
         }
 
-     //idk yet
+  
 
 
     }
